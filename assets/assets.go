@@ -20,6 +20,7 @@ import (
 
 	"github.com/garyburd/vaultsite/diag"
 	"github.com/garyburd/vaultsite/resource"
+	"github.com/garyburd/vaultsite/site"
 )
 
 //go:embed builtin
@@ -68,7 +69,7 @@ func NewPublisher(dir string, m *resource.Map, rep *diag.Reporter) *Publisher {
 	if entries, err := os.ReadDir(dir); err == nil {
 		for _, e := range entries {
 			if strings.HasPrefix(e.Name(), "$") {
-				rep.Errorf(diag.Pos{Path: "assets/" + e.Name()}, `the name of an asset may not start with "$"; that names a built-in asset`)
+				rep.Errorf(diag.Pos{Path: site.AssetsDir + "/" + e.Name()}, `the name of an asset may not start with "$"; that names a built-in asset`)
 			}
 		}
 	}
@@ -138,7 +139,7 @@ func displayName(name string) string {
 	if strings.HasPrefix(name, "$") {
 		return name
 	}
-	return "assets/" + name
+	return site.AssetsDir + "/" + name
 }
 
 func (p *Publisher) read(name string) ([]byte, error) {

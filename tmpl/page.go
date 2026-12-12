@@ -249,16 +249,12 @@ func (ps *pages) Below(index *Page, list []*Page) ([]*Page, error) {
 	return out, nil
 }
 
-func hasTag(p *Page, tag string) bool {
-	return slices.Contains(p.note.Tags, tag)
-}
-
 // WithTag selects pages with tag or its descendants, ignoring case.
 func (ps *pages) WithTag(tag string, list []*Page) []*Page {
 	tag = strings.ToLower(tag)
 	out := []*Page{}
 	for _, p := range list {
-		if hasTag(p, tag) {
+		if slices.Contains(p.note.Tags, tag) {
 			out = append(out, p)
 		}
 	}

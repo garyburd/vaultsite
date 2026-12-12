@@ -12,6 +12,7 @@ import (
 
 	"github.com/garyburd/vaultsite/diag"
 	"github.com/garyburd/vaultsite/resource"
+	"github.com/garyburd/vaultsite/site"
 	"github.com/garyburd/vaultsite/tmpl"
 	"github.com/garyburd/vaultsite/urlpath"
 )
@@ -58,7 +59,7 @@ func (b *builder) Render(u, template string, data any) error {
 		}
 		return err
 	}
-	return b.add(u, templatesDir+"/"+template, set.ContentType(), buf.Bytes())
+	return b.add(u, site.TemplatesDir+"/"+template, set.ContentType(), buf.Bytes())
 }
 
 func xmlText(s string) string {
@@ -111,11 +112,11 @@ func (b *builder) RSS(u, title, description string, pages []*tmpl.Page) error {
 		w.WriteString("</item>\n")
 	}
 	w.WriteString("</channel>\n</rss>\n")
-	return b.add(u, buildPath, "application/rss+xml; charset=utf-8", []byte(w.String()))
+	return b.add(u, tmpl.BuildPath, "application/rss+xml; charset=utf-8", []byte(w.String()))
 }
 
 // checkTarget validates redirect syntax; site targets also need an existence check.
-func checkTarget(target string) (site bool, err error) {
+func checkTarget(target string) (local bool, err error) {
 	switch {
 	case target == "":
 		return false, errors.New("it is empty")
@@ -143,8 +144,8 @@ func (b *builder) Redirect(oldURL, target, title string) error {
 	if err != nil {
 		return err
 	}
-	pos := diag.Pos{Path: buildPath}
-	site, err := checkTarget(target)
+	pos := diag.Pos{Path: tmpl.BuildPath}
+	local, err := checkTarget(target)
 	if err != nil {
 		b.rep.Warnf(pos, "redirect %q has invalid target %q: %v", oldURL, target, err)
 		return nil
@@ -154,7 +155,7 @@ func (b *builder) Redirect(oldURL, target, title string) error {
 	}
 	// Keep site targets relative so redirects work on the preview origin.
 	canonical := target
-	if site {
+	if local {
 		canonical = b.cfg.BaseURL + target
 	}
 	t, c, ti := html.EscapeString(target), html.EscapeString(canonical), html.EscapeString(title)
@@ -164,10 +165,10 @@ func (b *builder) Redirect(oldURL, target, title string) error {
 		"<meta name=\"robots\" content=\"noindex\">\n" +
 		"<meta http-equiv=\"refresh\" content=\"0; url=" + t + "\">\n" +
 		"</head>\n<body>\n<p><a href=\"" + t + "\">" + ti + "</a></p>\n</body>\n</html>\n"
-	if err := b.add(u, buildPath, htmlType, []byte(page)); err != nil {
+	if err := b.add(u, tmpl.BuildPath, htmlType, []byte(page)); err != nil {
 		return err
 	}
-	if site {
+	if local {
 		b.redirects = append(b.redirects, redirect{pos: pos, oldURL: oldURL, target: target})
 	}
 	return nil

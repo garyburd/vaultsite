@@ -28,12 +28,8 @@ import (
 )
 
 const (
-	cacheFile    = site.StateDir + "/cache.json"
-	staticDir    = "static"
-	assetsDir    = "assets"
-	templatesDir = "templates"
-	buildPath    = templatesDir + "/_build.tmpl"
-	htmlType     = "text/html; charset=utf-8"
+	cacheFile = site.StateDir + "/cache.json"
+	htmlType  = "text/html; charset=utf-8"
 )
 
 // Options controls a build.
@@ -112,11 +108,11 @@ func Run(ctx context.Context, opts Options) *Result {
 	return res
 }
 
-// Finalize metadata before rendering so queries do not depend on render order.
-// Rendering must not change indexed metadata. Reserve note URLs first for
-// consistent collision detection. Keep only IDs after rendering each body;
-// check links once all targets are known.
-
+// run builds the site into res. Metadata is final before rendering, so
+// queries do not depend on render order; rendering must not change it. Note
+// URLs are reserved first for consistent collision detection. Only IDs are
+// kept after rendering each body, and links are checked once all targets are
+// known.
 func run(ctx context.Context, opts Options, rep *diag.Reporter, res *Result) {
 	cfg := site.Load(opts.Dir, rep)
 	if cfg == nil {
@@ -171,12 +167,12 @@ func run(ctx context.Context, opts Options, rep *diag.Reporter, res *Result) {
 	env := &tmpl.Env{
 		Site:   &tmpl.Site{BaseURL: cfg.BaseURL, Params: cfg.Params},
 		Index:  index,
-		Assets: assets.NewPublisher(filepath.Join(cfg.Dir, assetsDir), b.m, rep),
+		Assets: assets.NewPublisher(filepath.Join(cfg.Dir, site.AssetsDir), b.m, rep),
 		Now:    opts.Now,
 	}
-	b.sets, err = tmpl.Load(filepath.Join(cfg.Dir, templatesDir), env, rep)
+	b.sets, err = tmpl.Load(filepath.Join(cfg.Dir, site.TemplatesDir), env, rep)
 	if err != nil {
-		rep.Error(diag.Pos{Path: templatesDir}, err)
+		rep.Error(diag.Pos{Path: site.TemplatesDir}, err)
 		return
 	}
 	b.sets.RunBuild(b, rep)
@@ -196,7 +192,7 @@ func run(ctx context.Context, opts Options, rep *diag.Reporter, res *Result) {
 
 // static includes dot-prefixed paths such as .well-known/.
 func (b *builder) static() {
-	root := filepath.Join(b.cfg.Dir, staticDir)
+	root := filepath.Join(b.cfg.Dir, site.StaticDir)
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if p == root && errors.Is(err, fs.ErrNotExist) {
@@ -212,7 +208,7 @@ func (b *builder) static() {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		name := staticDir + "/" + rel
+		name := site.StaticDir + "/" + rel
 		// Follow file symlinks; WalkDir does not enter directory symlinks.
 		info, err := os.Stat(p)
 		if err != nil {
@@ -233,7 +229,7 @@ func (b *builder) static() {
 		return nil
 	})
 	if err != nil {
-		b.rep.Error(diag.Pos{Path: staticDir}, err)
+		b.rep.Error(diag.Pos{Path: site.StaticDir}, err)
 	}
 }
 
@@ -266,7 +262,7 @@ func (b *builder) renderNote(n *content.Note, r *resource.Resource) {
 	set, ok := b.sets.Lookup(n.Template)
 	switch {
 	case !ok:
-		b.rep.Errorf(pos, "template %q is not a file in %s/", n.Template, templatesDir)
+		b.rep.Errorf(pos, "template %q is not a file in %s/", n.Template, site.TemplatesDir)
 		return
 	case !set.HTML():
 		b.rep.Errorf(pos, "template %q is not an HTML template; a note is rendered with one", n.Template)

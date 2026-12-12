@@ -2,6 +2,7 @@ package content
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -517,15 +518,11 @@ func TestMounts(t *testing.T) {
 	if out.Len() != 0 {
 		t.Errorf("diagnostics:\n%s", &out)
 	}
-	if !x.IsMount("photos") || !x.IsMount("unplugged") || x.IsMount("index.md") {
+	if !x.mounts["photos"] || !x.mounts["unplugged"] || x.mounts["index.md"] {
 		t.Errorf("mounts are not recognized")
 	}
-	var walked []string
-	for f := range x.Files() {
-		walked = append(walked, f.Path)
-	}
-	if want := []string{"index.md"}; !reflect.DeepEqual(walked, want) {
-		t.Errorf("Files() = %q; a mount must not be walked", walked)
+	if walked := slices.Sorted(maps.Keys(x.files)); !reflect.DeepEqual(walked, []string{"index.md"}) {
+		t.Errorf("files = %q; a mount must not be walked", walked)
 	}
 	if len(x.Notes()) != 1 {
 		t.Errorf("%d notes; files in a mount are not notes", len(x.Notes()))

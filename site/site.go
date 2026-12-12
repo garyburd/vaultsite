@@ -1,8 +1,8 @@
 // Package site finds a site's root and loads its site.yaml.
 //
 // The root is the directory holding site.yaml. Load searches for it from
-// its starting directory upward. The root also holds content/, templates/,
-// assets/, static/, and local state.
+// its starting directory upward. The root also holds the content,
+// templates, assets, static, and state directories.
 package site
 
 import (
@@ -28,6 +28,17 @@ const File = "site.yaml"
 // Paths relative to it are content paths.
 const ContentDir = "content"
 
+// TemplatesDir holds the page templates, at the site root.
+const TemplatesDir = "templates"
+
+// AssetsDir holds the files that templates publish at content-addressed
+// URLs, at the site root.
+const AssetsDir = "assets"
+
+// StaticDir holds files published unchanged at their own paths, at the
+// site root.
+const StaticDir = "static"
+
 // StateDir holds caches and deployment records at the site root. It is
 // created when needed and is not published.
 const StateDir = "state"
@@ -36,8 +47,8 @@ const StateDir = "state"
 // random UUID.
 const minSecretKey = 32
 
-// DefaultQuality is the JPEG quality when images.quality is unset.
-const DefaultQuality = 87
+// defaultQuality is the JPEG quality when images.quality is unset.
+const defaultQuality = 87
 
 // Config is a site's configuration with every default applied.
 type Config struct {
@@ -94,7 +105,7 @@ func (c *Config) ContentRoot() string {
 // Load reads the configuration of the site containing directory start.
 // It reports problems to rep and returns nil on any configuration error.
 func Load(start string, rep *diag.Reporter) *Config {
-	l := &loader{rep: rep, cfg: &Config{Figures: true, Quality: DefaultQuality}}
+	l := &loader{rep: rep, cfg: &Config{Figures: true, Quality: defaultQuality}}
 	if !l.find(start) {
 		return nil
 	}
@@ -329,8 +340,8 @@ func (l *loader) document(doc *yaml.Node) {
 	}
 }
 
-// Deployment supports only host roots, so paths are errors.
-
+// baseURL sets the base URL. Deployment supports only host roots, so paths
+// are errors.
 func (l *loader) baseURL(s string, line int) {
 	u, err := url.Parse(s)
 	switch {
@@ -349,8 +360,8 @@ func (l *loader) baseURL(s string, line int) {
 	}
 }
 
-// A trailing slash keeps /downloads from protecting /downloads-old.
-
+// unmanaged adds a protected prefix. A trailing slash keeps /downloads from
+// protecting /downloads-old.
 func (l *loader) unmanaged(e *yaml.Node) {
 	p, err := url.PathUnescape(e.Value)
 	if err != nil {

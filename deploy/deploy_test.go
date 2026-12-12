@@ -739,7 +739,7 @@ func TestVariants(t *testing.T) {
 		t.Fatal(err)
 	}
 	fi, _ := os.Stat(src)
-	im, err := pub.Image(images.File{Key: "photos/photo.jpg", Source: src, Size: fi.Size(), ModTime: fi.ModTime().UnixNano()})
+	im, err := pub.Image(images.File{Key: "photos/photo.jpg", Name: "photos/photo.jpg", Source: src, Size: fi.Size(), ModTime: fi.ModTime().UnixNano()})
 	if err != nil || len(im.Variants) != 2 || diags.Len() != 0 {
 		t.Fatalf("image = %+v, %v, %s", im, err, &diags)
 	}

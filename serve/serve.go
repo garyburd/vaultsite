@@ -22,11 +22,9 @@ import (
 	"github.com/garyburd/vaultsite/urlpath"
 )
 
-// Pages must show the latest build. Immutable asset URLs are safe to cache.
-
-const (
-	noCache = "no-cache, no-store, must-revalidate"
-)
+// noCache is the Cache-Control header of every response but an asset's, so
+// that pages show the latest build.
+const noCache = "no-cache, no-store, must-revalidate"
 
 // Server is an HTTP handler for site previews.
 type Server struct {
@@ -160,8 +158,8 @@ func (s *Server) content(res *resource.Resource) (io.ReadSeeker, error) {
 	return res.Open()
 }
 
-// Appending the button avoids parsing or rewriting the page HTML.
-
+// button returns the Reload button's HTML, which is appended to pages to
+// avoid parsing or rewriting them.
 func (s *Server) button() string {
 	return `
 <a id="vaultsite-reload" href="` + s.reloadPath + `" style="position:fixed;right:12px;bottom:12px;z-index:2147483647;padding:6px 12px;border-radius:6px;background:#1f2937;color:#fff;font:14px/1.2 system-ui,sans-serif;text-decoration:none;opacity:.85">Reload</a>
@@ -297,11 +295,11 @@ func (e *eventWriter) Write(p []byte) (int, error) {
 }
 
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {
-	// Disconnecting cancels the rebuild so abandoned pages do not keep working.
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	// Disconnecting cancels the rebuild so abandoned pages do not keep working.
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 

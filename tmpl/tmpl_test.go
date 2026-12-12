@@ -16,6 +16,7 @@ import (
 	"github.com/garyburd/vaultsite/diag"
 	"github.com/garyburd/vaultsite/markdown"
 	"github.com/garyburd/vaultsite/resource"
+	"github.com/garyburd/vaultsite/site"
 )
 
 func writeTree(t *testing.T, dir string, files map[string]string) {
@@ -31,8 +32,8 @@ func writeTree(t *testing.T, dir string, files map[string]string) {
 	}
 }
 
-// site creates and loads notes, templates, and assets.
-type site struct {
+// testSite creates and loads notes, templates, and assets.
+type testSite struct {
 	t     *testing.T
 	sets  *Sets
 	index *content.Index
@@ -50,20 +51,20 @@ var testNotes = map[string]string{
 	"about-me.md":             "---\ntitle: About\n---\n",
 }
 
-func newSite(t *testing.T, templates map[string]string, notes ...map[string]string) *site {
+func newSite(t *testing.T, templates map[string]string, notes ...map[string]string) *testSite {
 	t.Helper()
 	root := t.TempDir()
-	writeTree(t, filepath.Join(root, "notes"), testNotes)
+	writeTree(t, filepath.Join(root, site.ContentDir), testNotes)
 	for _, n := range notes {
-		writeTree(t, filepath.Join(root, "notes"), n)
+		writeTree(t, filepath.Join(root, site.ContentDir), n)
 	}
 	writeTree(t, filepath.Join(root, "templates"), templates)
 	writeTree(t, filepath.Join(root, "assets"), map[string]string{"site.css": "/* c */a{b:c}", "gallery.css": "d{e:f}"})
 
-	s := &site{t: t, m: resource.NewMap(), out: &bytes.Buffer{}}
+	s := &testSite{t: t, m: resource.NewMap(), out: &bytes.Buffer{}}
 	s.rep = diag.New(s.out)
 	var err error
-	s.index, err = content.Scan(content.Options{Root: filepath.Join(root, "notes"), SecretKey: "4F0C2A9E-7B31-4D58-A6E2-93D1B85C7F04"}, s.rep)
+	s.index, err = content.Scan(content.Options{Root: filepath.Join(root, site.ContentDir), SecretKey: "4F0C2A9E-7B31-4D58-A6E2-93D1B85C7F04"}, s.rep)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,21 +81,21 @@ func newSite(t *testing.T, templates map[string]string, notes ...map[string]stri
 	return s
 }
 
-func (s *site) diags() []string {
+func (s *testSite) diags() []string {
 	if str := strings.TrimSpace(s.out.String()); str != "" {
 		return strings.Split(str, "\n")
 	}
 	return nil
 }
 
-func (s *site) noDiags() {
+func (s *testSite) noDiags() {
 	s.t.Helper()
 	if d := s.diags(); len(d) != 0 {
 		s.t.Errorf("diagnostics:\n  %s", strings.Join(d, "\n  "))
 	}
 }
 
-func (s *site) note(path string) *content.Note {
+func (s *testSite) note(path string) *content.Note {
 	s.t.Helper()
 	f, st := s.index.Lookup(path)
 	if st != content.Found || f.Note == nil {
@@ -103,7 +104,7 @@ func (s *site) note(path string) *content.Note {
 	return f.Note
 }
 
-func (s *site) render(set, notePath, content string) (string, error) {
+func (s *testSite) render(set, notePath, content string) (string, error) {
 	s.t.Helper()
 	t, ok := s.sets.Lookup(set)
 	if !ok {
@@ -709,9 +710,9 @@ func TestExecutionErrorPosition(t *testing.T) {
 
 func TestNoTemplatesDirectory(t *testing.T) {
 	root := t.TempDir()
-	writeTree(t, filepath.Join(root, "notes"), map[string]string{"index.md": "---\ntitle: Home\n---\n"})
+	writeTree(t, filepath.Join(root, site.ContentDir), map[string]string{"index.md": "---\ntitle: Home\n---\n"})
 	rep := diag.New(nil)
-	index, err := content.Scan(content.Options{Root: filepath.Join(root, "notes")}, rep)
+	index, err := content.Scan(content.Options{Root: filepath.Join(root, site.ContentDir)}, rep)
 	if err != nil {
 		t.Fatal(err)
 	}

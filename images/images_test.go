@@ -697,7 +697,7 @@ func TestGenerateBatch(t *testing.T) {
 }
 
 // TestRecipe detects recipe changes. For intentional changes, bump
-// EncoderVersion and update the hash. Compare only on the recorded
+// encoderVersion and update the hash. Compare only on the recorded
 // architecture because floating-point resizing can round differently.
 func TestRecipe(t *testing.T) {
 	if runtime.GOARCH != "arm64" {
@@ -716,6 +716,6 @@ func TestRecipe(t *testing.T) {
 	}
 	const want = "b7f1bb64bc0297d74e5d6760ae7889fd891cf813cb305a6ab57ae799fb90717a"
 	if got := sha(data); got != want {
-		t.Errorf("variant bytes changed: sha256 %s, want %s (EncoderVersion is %d)", got, want, EncoderVersion)
+		t.Errorf("variant bytes changed: sha256 %s, want %s (encoderVersion is %d)", got, want, encoderVersion)
 	}
 }

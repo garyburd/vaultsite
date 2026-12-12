@@ -27,12 +27,12 @@ func assetURL(hash, suffix string) string {
 
 // variantURL includes the width and recipe version so recipe changes get new URLs.
 func variantURL(hash string, width, quality int) string {
-	return assetURL(hash, fmt.Sprintf("-%de%dq%d.jpg", width, EncoderVersion, quality))
+	return assetURL(hash, fmt.Sprintf("-%de%dq%d.jpg", width, encoderVersion, quality))
 }
 
-// The 2/3 width step limits excess pixels to 2.25 times the requested count.
-// Above 3000 pixels, variants save little over the original.
-
+// ladder lists the variant widths. The 2/3 width step limits excess pixels
+// to 2.25 times the requested count. Above 3000 pixels, variants save
+// little over the original.
 var ladder = []int{3000, 2000, 1333, 889, 593, 395}
 
 // variantWidths returns ladder widths at most 80% of width.
@@ -52,9 +52,9 @@ func scaledHeight(width, height, variantWidth int) int {
 	return int(h)
 }
 
-// A 40-megapixel decoded image uses about 160 MB. Preview and batch generation
-// share this process-wide limit.
-
+// limit bounds the images decoded at once. A 40-megapixel decoded image
+// uses about 160 MB. Preview and batch generation share this process-wide
+// limit.
 var limit = make(chan struct{}, max(1, runtime.GOMAXPROCS(0)/2))
 
 type recipe struct {
@@ -82,10 +82,10 @@ func (r *recipe) load() (image.Image, error) {
 	return img, nil
 }
 
-// Resize from the original so variants are independent. Bump EncoderVersion
-// when changing codecs, options, resizing, or orientation. Floating-point
-// results can vary by architecture; URLs identify recipes, not exact bytes.
-
+// encode resizes from the original so variants are independent. Bump
+// encoderVersion when changing codecs, options, resizing, or orientation.
+// Floating-point results can vary by architecture; URLs identify recipes,
+// not exact bytes.
 func (r *recipe) encode(src image.Image) ([]byte, error) {
 	// JPEG sources are opaque, so variants need no alpha channel.
 	dst := image.NewRGBA(image.Rect(0, 0, r.width, r.height))
@@ -223,8 +223,5 @@ start:
 		})
 	}
 	wg.Wait()
-	if err := context.Cause(ctx); err != nil {
-		return err
-	}
-	return nil
+	return context.Cause(ctx)
 }

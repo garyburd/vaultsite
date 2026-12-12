@@ -13,8 +13,6 @@ package content
 
 import (
 	"io/fs"
-	"iter"
-	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -53,7 +51,8 @@ type Options struct {
 type Status int
 
 const (
-	// Missing includes drafts when Options.Drafts is false.
+	// Missing means no file is published at the path, such as for an
+	// omitted draft.
 	Missing Status = iota
 	// Found means the file is in the index or in a mount.
 	Found
@@ -104,18 +103,6 @@ func (x *Index) Notes() []*Note {
 	return x.notes
 }
 
-// Files returns every file Scan indexed, including notes, in content-path
-// order. Files in mounts are not included.
-func (x *Index) Files() iter.Seq[*File] {
-	return func(yield func(*File) bool) {
-		for _, p := range slices.Sorted(maps.Keys(x.files)) {
-			if !yield(x.files[p]) {
-				return
-			}
-		}
-	}
-}
-
 // Lookup finds the file at a content path, which must match exactly. A path
 // into a mount is checked on disk.
 func (x *Index) Lookup(contentPath string) (*File, Status) {
@@ -132,12 +119,6 @@ func (x *Index) Lookup(contentPath string) (*File, Status) {
 		return nil, MissingFromMount
 	}
 	return nil, Missing
-}
-
-// IsMount reports whether name is a mount at the top of the content
-// directory.
-func (x *Index) IsMount(name string) bool {
-	return x.mounts[name]
 }
 
 // mountFile returns the regular file at contentPath in a mount, or nil.
@@ -169,8 +150,8 @@ func (x *Index) mountFile(contentPath, rest string) *File {
 	return f
 }
 
-// Excluding a directory skips its entire subtree.
-
+// excluded reports whether an exclude pattern matches contentPath or one of
+// its directories: excluding a directory skips its entire subtree.
 func (x *Index) excluded(contentPath string) bool {
 	for i := 0; i <= len(contentPath); i++ {
 		if i < len(contentPath) && contentPath[i] != '/' {

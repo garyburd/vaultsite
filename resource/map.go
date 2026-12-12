@@ -19,12 +19,12 @@ const AssetPrefix = "/_assets/"
 // immutable URL, such as one under AssetPrefix.
 const ImmutableCacheControl = "public, max-age=31536000, immutable"
 
-// A 120-bit digest prefix makes asset URL collisions negligible.
-
+// assetNameLen is the length of a hash name: 24 base32 characters hold a
+// 120-bit digest prefix, which makes asset URL collisions negligible.
 const assetNameLen = 24
 
-// Lowercase base32 is compact and safe on case-insensitive file systems.
-
+// assetEncoding is lowercase base32, which is compact and safe on
+// case-insensitive file systems.
 var assetEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
 
 // HashName returns the 120-bit prefix of a SHA-256 digest as 24 characters,

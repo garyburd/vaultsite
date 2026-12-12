@@ -27,13 +27,14 @@ import (
 	"github.com/garyburd/vaultsite/diag"
 	"github.com/garyburd/vaultsite/markdown"
 	"github.com/garyburd/vaultsite/resource"
+	"github.com/garyburd/vaultsite/site"
 )
 
+// BuildPath is the build template's path relative to the site root.
+const BuildPath = site.TemplatesDir + "/" + buildName
+
 const (
-	// displayDir is the templates path used in diagnostics.
-	displayDir = "templates"
 	buildName  = "_build.tmpl"
-	buildPath  = displayDir + "/" + buildName
 	partialDir = "_partials"
 )
 
@@ -75,10 +76,10 @@ func convert(err error, fallback string) *Error {
 		if le, ok := errors.AsType[*logError](err); ok {
 			text = le.message
 		}
-		return &Error{Pos: diag.Pos{Path: displayDir + "/" + m[1], Line: line}, Message: text}
+		return &Error{Pos: diag.Pos{Path: site.TemplatesDir + "/" + m[1], Line: line}, Message: text}
 	}
 	msg = strings.TrimPrefix(strings.TrimPrefix(msg, "template: "), "html/template: ")
-	return &Error{Pos: diag.Pos{Path: displayDir + "/" + fallback}, Message: msg}
+	return &Error{Pos: diag.Pos{Path: site.TemplatesDir + "/" + fallback}, Message: msg}
 }
 
 // Sets contains the site's presentation templates and optional build template.
@@ -243,7 +244,7 @@ func Load(dir string, env *Env, rep *diag.Reporter) (*Sets, error) {
 	read := func(name string) (string, bool) {
 		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
 		if err != nil {
-			rep.Error(diag.Pos{Path: displayDir + "/" + name}, err)
+			rep.Error(diag.Pos{Path: site.TemplatesDir + "/" + name}, err)
 			return "", false
 		}
 		return string(data), true
@@ -272,7 +273,7 @@ func Load(dir string, env *Env, rep *diag.Reporter) (*Sets, error) {
 				return nil, err
 			}
 		case e.IsDir():
-			rep.Warnf(diag.Pos{Path: displayDir + "/" + name}, "directory ignored; templates are the files directly in %s/ and in %s/%s/", displayDir, displayDir, partialDir)
+			rep.Warnf(diag.Pos{Path: site.TemplatesDir + "/" + name}, "directory ignored; templates are the files directly in %s/ and in %s/%s/", site.TemplatesDir, site.TemplatesDir, partialDir)
 		default:
 			if text, ok := read(name); ok {
 				files[name] = text
@@ -284,7 +285,7 @@ func Load(dir string, env *Env, rep *diag.Reporter) (*Sets, error) {
 	partialNames := slices.Sorted(maps.Keys(partials))
 	for _, name := range partialNames {
 		if parentOf(partials[name]) != "" {
-			rep.Errorf(diag.Pos{Path: displayDir + "/" + name, Line: 1}, "a partial cannot extend another template")
+			rep.Errorf(diag.Pos{Path: site.TemplatesDir + "/" + name, Line: 1}, "a partial cannot extend another template")
 		}
 	}
 	names := slices.Sorted(maps.Keys(files))
@@ -369,7 +370,7 @@ func (b *builder) chain(name string) ([]string, bool) {
 	seen := map[string]bool{}
 	for cur := name; ; {
 		if seen[cur] {
-			b.rep.Errorf(diag.Pos{Path: displayDir + "/" + name, Line: 1}, "inheritance cycle: %s", strings.Join(append(up, cur), " extends "))
+			b.rep.Errorf(diag.Pos{Path: site.TemplatesDir + "/" + name, Line: 1}, "inheritance cycle: %s", strings.Join(append(up, cur), " extends "))
 			return nil, false
 		}
 		seen[cur] = true
@@ -378,10 +379,10 @@ func (b *builder) chain(name string) ([]string, bool) {
 		if parent == "" {
 			break
 		}
-		pos := diag.Pos{Path: displayDir + "/" + cur, Line: 1}
+		pos := diag.Pos{Path: site.TemplatesDir + "/" + cur, Line: 1}
 		switch _, ok := b.files[parent]; {
 		case !ok:
-			b.rep.Errorf(pos, "extends %q, which is not a file in %s/", parent, displayDir)
+			b.rep.Errorf(pos, "extends %q, which is not a file in %s/", parent, site.TemplatesDir)
 			return nil, false
 		case parent == buildName || strings.ToLower(path.Ext(parent)) != ".html":
 			b.rep.Errorf(pos, "extends %q, which is not an HTML template", parent)
@@ -422,7 +423,7 @@ func (b *builder) htmlSet(name string) *Set {
 			continue
 		}
 		if hasContent(t.Tree) {
-			b.rep.Warnf(diag.Pos{Path: displayDir + "/" + f}, "content outside {{define}} is discarded; only the top level of the skeleton %s is executed", skeleton)
+			b.rep.Warnf(diag.Pos{Path: site.TemplatesDir + "/" + f}, "content outside {{define}} is discarded; only the top level of the skeleton %s is executed", skeleton)
 		}
 	}
 	if ok {
@@ -434,7 +435,7 @@ func (b *builder) htmlSet(name string) *Set {
 func (b *builder) textSet(name string) *Set {
 	set := &Set{name: name}
 	if parentOf(b.files[name]) != "" {
-		b.rep.Errorf(diag.Pos{Path: displayDir + "/" + name, Line: 1}, "only an HTML template can extend another")
+		b.rep.Errorf(diag.Pos{Path: site.TemplatesDir + "/" + name, Line: 1}, "only an HTML template can extend another")
 		return set
 	}
 	base, ok := b.textBase()

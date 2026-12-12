@@ -63,7 +63,8 @@ type lineError struct {
 	msg  string
 }
 
-// YAML line 1 is file line 2, after the opening delimiter.
+// yamlErrors converts a YAML error to errors at file lines. YAML line 1 is
+// file line 2, after the opening delimiter.
 func yamlErrors(err error) []lineError {
 	// Recheck error types and messages here and in site.loader.yamlError
 	// when upgrading from the YAML v4 release candidate pinned in go.mod.
@@ -156,19 +157,16 @@ func duplicateKey(mapping *yaml.Node) []lineError {
 // decodeProperties decodes a YAML mapping. Empty front matter yields an empty
 // mapping; other YAML types are errors.
 func decodeProperties(text []byte) (*properties, []lineError) {
-	p := newProperties()
-	p.setOptions()
 	var doc yaml.Node
 	if err := yaml.Unmarshal(text, &doc); err != nil {
 		return nil, yamlErrors(err)
 	}
-	if len(doc.Content) == 0 {
+	p := newProperties()
+	if len(doc.Content) == 0 || doc.Content[0].Kind == yaml.ScalarNode && doc.Content[0].Tag == "!!null" {
+		p.setOptions()
 		return p, nil
 	}
 	root := doc.Content[0]
-	if root.Kind == yaml.ScalarNode && root.Tag == "!!null" {
-		return p, nil
-	}
 	if root.Kind != yaml.MappingNode {
 		return nil, []lineError{{fileLine(root.Line), "front matter must be a mapping of keys to values"}}
 	}

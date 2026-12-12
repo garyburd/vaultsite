@@ -58,23 +58,14 @@ type Note struct {
 
 // Body reads the note's body: the file after its front matter.
 func (n *Note) Body() ([]byte, error) {
-	data, offset, err := n.Read()
+	data, err := os.ReadFile(n.Source)
 	if err != nil {
 		return nil, err
 	}
-	return data[offset:], nil
-}
-
-// Read returns the note's file contents and the byte offset of its body.
-func (n *Note) Read() (data []byte, bodyOffset int, err error) {
-	data, err = os.ReadFile(n.Source)
-	if err != nil {
-		return nil, 0, err
-	}
 	if n.bodyOffset > len(data) {
-		return nil, 0, fmt.Errorf("%s changed since it was scanned", n.Path)
+		return nil, fmt.Errorf("%s changed since it was scanned", n.Path)
 	}
-	return data, n.bodyOffset, nil
+	return data[n.bodyOffset:], nil
 }
 
 // noteURL returns a note's URL without tokens. index.md takes its directory
@@ -114,11 +105,11 @@ func (ps *problems) report(name string, rep *diag.Reporter) {
 	}
 }
 
-// Unpublished drafts bypass most other property checks.
-
+// isDraft reads the draft option. Omitted drafts bypass most other property
+// checks.
 func isDraft(p *properties, ps *problems) bool { return boolean(p.options, ps, "draft") }
 
-// Accept strings without coercion; null means absent.
+// str reads a string property, without coercion. Null means absent.
 func str(p *properties, ps *problems, key string) (string, bool) {
 	v, ok := p.meta[key]
 	if !ok || v == nil {
@@ -281,8 +272,8 @@ func checkNames(p *properties, ps *problems) {
 	}
 }
 
-// Defaults for invalid properties prevent spurious unresolved-link warnings.
-
+// newNote returns a note even when properties are invalid, with defaults in
+// their place, so that links to it do not also warn as unresolved.
 func newNote(contentPath, source string, fm frontMatter, p *properties, ps *problems) *Note {
 	n := &Note{
 		Path:       contentPath,

@@ -125,9 +125,8 @@ func (b *s3Bucket) List(ctx context.Context) ([]Object, error) {
 	return out, nil
 }
 
-// Single-part uploads preserve MD5 ETags for unencrypted objects. Signing
-// requires a rewindable body.
-
+// Put uploads in a single part, which preserves MD5 ETags for unencrypted
+// objects. Signing requires a rewindable body.
 func (b *s3Bucket) Put(ctx context.Context, key string, body io.ReadSeeker, meta Meta) error {
 	_, err := b.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:       aws.String(b.name),

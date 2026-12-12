@@ -58,12 +58,14 @@ type Publisher interface {
 	Redirect(oldURL, target, title string) error
 }
 
-// Bound publication calls to prevent runaway templates from exhausting memory.
+// maxOutputs bounds publication calls, so that a runaway template cannot
+// exhaust memory.
 const maxOutputs = 10000
 
-// Report publication errors directly so later calls can continue. Variadic
-// any arguments prevent Go's argument checks from stopping execution first.
-
+// publishNS is the publish namespace of the build template. It reports
+// publication errors directly so later calls can continue. Its methods take
+// variadic any arguments so that Go's argument checks cannot stop execution
+// first.
 type publishNS struct {
 	pub   Publisher
 	rep   *diag.Reporter
@@ -87,7 +89,7 @@ func (p *publishNS) call(fn string, args []any, do func() error) (string, error)
 		p.last = p.last[1:]
 	}
 	if err := do(); err != nil {
-		p.rep.Errorf(diag.Pos{Path: buildPath}, "%s %q: %v", fn, url, err)
+		p.rep.Errorf(diag.Pos{Path: BuildPath}, "%s %q: %v", fn, url, err)
 	}
 	return "", nil
 }

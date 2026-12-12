@@ -75,6 +75,5 @@ func TypeByExtension(ext string) string {
 	if t, ok := contentTypes[ext]; ok {
 		return t
 	}
-	// TODO: expand the built-in table or replace this host-dependent fallback.
 	return mime.TypeByExtension(ext)
 }

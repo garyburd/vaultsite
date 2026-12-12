@@ -75,10 +75,10 @@ func readUntil(block text.Reader, closer string, escapes bool) (string, bool) {
 	}
 }
 
-// Try display math first so $$ cannot become two inline delimiters.
-
 var mathMark = []byte("$$")
 
+// mathBlockParser parses display math. It runs before the inline parser,
+// so $$ cannot become two inline delimiters.
 type mathBlockParser struct{}
 
 func (mathBlockParser) Trigger() []byte { return []byte{'$'} }

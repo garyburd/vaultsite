@@ -12,6 +12,7 @@ import (
 	"text/template/parse"
 
 	"github.com/garyburd/vaultsite/diag"
+	"github.com/garyburd/vaultsite/site"
 )
 
 // Definitions can be called as functions, following rsc.io/tmplfunc:
@@ -103,9 +104,9 @@ func (f *function) bind(args []any) (any, error) {
 	return dot, nil
 }
 
-// Go's recursion limit does not cover function calls that start new template
-// executions. This shared limit prevents stack overflow.
-
+// maxCallDepth bounds nested function calls. Go's recursion limit does not
+// cover function calls that start new template executions, so this shared
+// limit prevents stack overflow.
 const maxCallDepth = 1000
 
 // executor is implemented by both Go template types.
@@ -201,7 +202,7 @@ func (b *builder) addFunctions(fns map[string]*function, file string) bool {
 	}
 	ok = true
 	for _, d := range definitions(file, text) {
-		pos := diag.Pos{Path: displayDir + "/" + file, Line: d.line}
+		pos := diag.Pos{Path: site.TemplatesDir + "/" + file, Line: d.line}
 		f, err := parseFunction(d.name)
 		if err == nil && f != nil && b.reserved(f.name) {
 			err = errors.New("a definition cannot have the name of a built-in function")
@@ -209,7 +210,7 @@ func (b *builder) addFunctions(fns map[string]*function, file string) bool {
 		if err == nil && f != nil {
 			// A call cannot choose between definitions by their parameters.
 			if prev := fns[f.name]; prev != nil && prev.define != f.define {
-				err = fmt.Errorf("the name and parameters differ from %q in %s/%s", prev.define, displayDir, prev.file)
+				err = fmt.Errorf("the name and parameters differ from %q in %s/%s", prev.define, site.TemplatesDir, prev.file)
 			}
 		}
 		switch {

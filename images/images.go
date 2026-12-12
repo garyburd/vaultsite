@@ -17,14 +17,14 @@ import (
 	"github.com/garyburd/vaultsite/site"
 )
 
-// EncoderVersion identifies the image-generation recipe in variant URLs.
-const EncoderVersion = 2
+// encoderVersion identifies the image-generation recipe in variant URLs.
+const encoderVersion = 2
 
 // File describes an image source and its cache identity.
 type File struct {
 	// Key is the cache key, such as a content path.
 	Key string
-	// Name is the path used in diagnostics and resources; empty uses Key.
+	// Name is the path used in diagnostics and resources.
 	Name string
 	// Source is the file on disk.
 	Source  string
@@ -147,9 +147,8 @@ func NewPublisher(cachePath string, quality int, m *resource.Map, rep *diag.Repo
 	return p
 }
 
-// JPEG variants would lose other formats' transparency or animation.
-// TODO: decide how to handle animation before supporting more formats.
-
+// hasVariants reports whether images with extension get JPEG variants,
+// which would lose other formats' transparency or animation.
 func hasVariants(extension string) bool {
 	switch extension {
 	case ".jpg", ".jpeg":
@@ -170,9 +169,6 @@ func (p *Publisher) Image(f File) (*Image, error) {
 		return im, nil
 	}
 	name := f.Name
-	if name == "" {
-		name = f.Key
-	}
 	pos := diag.Pos{Path: name}
 	e := p.cache[f.Key]
 	extension := ext(f.Key)
@@ -188,8 +184,6 @@ func (p *Publisher) Image(f File) (*Image, error) {
 		p.dirty = true
 	}
 
-	source, size := f.Source, f.Size
-
 	// Diagnose cached metadata too, so cold and warm builds report the same warnings.
 	if !svg && e.Width == 0 {
 		p.rep.Warnf(pos, "image cannot be decoded; it is published as it is, without sizes or variants")
@@ -200,7 +194,7 @@ func (p *Publisher) Image(f File) (*Image, error) {
 	}
 
 	im := &Image{URL: assetURL(e.Hash, extension), Width: e.Width, Height: e.Height}
-	err := p.m.Share(im.URL, name, resource.ContentType(extension, nil), resource.File{Path: source, Size: size})
+	err := p.m.Share(im.URL, name, resource.ContentType(extension, nil), resource.File{Path: f.Source, Size: f.Size})
 	if err != nil {
 		p.rep.Errorf(pos, "%v", err)
 	}
@@ -211,7 +205,7 @@ func (p *Publisher) Image(f File) (*Image, error) {
 			r := &recipe{
 				url:     u,
 				name:    name,
-				source:  source,
+				source:  f.Source,
 				width:   w,
 				height:  scaledHeight(e.Width, e.Height, w),
 				quality: p.quality,
