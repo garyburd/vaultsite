@@ -137,7 +137,8 @@ to a published URL such as `/404.html`. An unpublished target warns and falls
 back to the built-in page. Configure your public host's error page separately.
 
 The first request for an image variant generates it from the original, which
-can take about a second. The server caches up to 256 MB of variants in memory.
+can take about a second. The server keeps the variants it generates until it
+exits.
 
 Preview responses disable browser caching, except for content-addressed
 assets under `/_assets/`, whose URLs change with their content. Responses
@@ -200,7 +201,7 @@ For example:
 base_url: https://example.com
 params:
   author: Gary
-exclude: ["Templates/**", "Daily/**"]
+exclude: ["private/**"]
 markdown:
   figures: true
 images:
@@ -904,19 +905,18 @@ so filtered pages still work with page functions.
 | `collections.Map <key> <value> ...` | A map of unique string keys, each paired with a value. |
 
 A string field name reads raw front matter or a map key. Missing values are
-nil. To query normalized page properties and defaults, use these field names:
+nil. To query normalized page properties, use these field names:
 
 | Field name | Query value |
 | ---------- | ----------- |
 | `pages.Path`, `pages.URL` | Content path and URL. |
-| `pages.Title`, `pages.Description` | Title with its default, and description. |
+| `pages.Title`, `pages.Description` | Title and description. |
 | `pages.Date`, `pages.Updated` | Parsed time, or nil if absent. |
 | `pages.Tags` | Lowercase tags, including ancestors. |
 | `pages.Unlisted` | Bool. |
 
-For example, `pages.Title` defaults to the filename without `.md`, while
-`"title"` is nil if omitted from front matter. Use `pages.Date` to treat
-quoted dates as times. Built-in fields are absent on maps; unknown built-ins
+For example, `pages.Date` reads a quoted date as a time, while `"date"`
+reads it as a string. Built-in fields are absent on maps; unknown built-ins
 and NUL-prefixed front matter keys are errors.
 
 The item's field value is the left operand:
@@ -975,11 +975,11 @@ For tag pages, an article feed, and a redirect, use this `_build.tmpl`:
 {{end}}
 {{$articles := $pages | pages.Glob "articles/**"}}
 {{publish.RSS "/feed.xml" "Articles" ($articles | collections.Where pages.Date "exists" true | collections.Sort (collections.Desc pages.Date) pages.Path | collections.First 20)}}
-{{publish.Redirect "/first-walk/" "/articles/First%20walk/"}}
+{{publish.Redirect "/walk/" "/articles/first-walk/"}}
 ```
 
 This assumes the [sample article](#front-matter) is saved as
-`articles/First walk.md`. Create `templates/tag.html`:
+`articles/first-walk.md`. Create `templates/tag.html`:
 
 ```gotemplate
 {{/* extends base.html */}}
@@ -1244,7 +1244,7 @@ Fix errors before deploying. Warnings allow normal builds, but fail
 | Symptom | Action |
 | ------- | ------ |
 | No site found | Run the command in the site, or give a directory in it; the site root is the nearest directory upward with `site.yaml` in it. |
-| Unresolved link | Check case, extension, and the path from `content/`. Confirm the target is published. |
+| Unresolved link | Check case and extension, and that a path starting with `/` is relative to `content/` and any other to the linking note. Confirm the target is published. |
 | A file is not in a mount | Check the photo's path, and that the mount's target is present. See [Mounts](#mounts). |
 | A link would publish a secret URL | Link only from a [visible](#listings-and-links) page, or move the linking note into the protected directory. |
 | Missing fragment | Use the target's rendered [HTML ID](#headings-and-ids), not its heading text. |
