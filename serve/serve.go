@@ -1,4 +1,4 @@
-// Package serve previews a built site over HTTP with optional manual reload.
+// Package serve previews a built site over HTTP with a Reload button.
 // Successful reloads replace the site; failed reloads keep the previous build.
 package serve
 
@@ -31,7 +31,6 @@ const (
 // Server is an HTTP handler for site previews.
 type Server struct {
 	rebuild func(context.Context, io.Writer) *build.Result
-	live    bool
 
 	// Each request sees one complete build.
 	cur    atomic.Pointer[published]
@@ -63,13 +62,12 @@ func publish(res *build.Result) *published {
 
 // New builds a preview by calling rebuild with ctx and a nil writer.
 // It serves partial output even if the initial build fails or is canceled.
-// With live enabled, pages get a Reload button. Reloads call rebuild with
-// the request context and an output writer; only successful reloads replace
-// the site.
+// HTML pages get a Reload button. Reloads call rebuild with the request
+// context and an output writer; only successful reloads replace the site.
 //
 // Missing URLs get the page named by the build's serve.not_found setting
 // with status 404, or a built-in page if that is unset or unusable.
-func New(ctx context.Context, rebuild func(context.Context, io.Writer) *build.Result, live bool) *Server {
+func New(ctx context.Context, rebuild func(context.Context, io.Writer) *build.Result) *Server {
 	var id [8]byte
 	if _, err := rand.Read(id[:]); err != nil {
 		// crypto/rand does not fail on the systems Go supports.
@@ -77,7 +75,6 @@ func New(ctx context.Context, rebuild func(context.Context, io.Writer) *build.Re
 	}
 	s := &Server{
 		rebuild:    rebuild,
-		live:       live,
 		reloadPath: "/" + hex.EncodeToString(id[:]),
 		building:   make(chan struct{}, 1),
 		variants:   newVariantCache(),
@@ -141,7 +138,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c, ok := content.(io.Closer); ok {
 		defer c.Close()
 	}
-	if s.live && r.Method != http.MethodHead && strings.HasPrefix(res.ContentType, "text/html") {
+	if r.Method != http.MethodHead && strings.HasPrefix(res.ContentType, "text/html") {
 		page, err := io.ReadAll(content)
 		if err != nil {
 			s.failure(w, err)
@@ -199,7 +196,7 @@ func (s *Server) notFound(w http.ResponseWriter, r *http.Request, cur *published
 		}
 	}
 	w.Header().Set("Content-Type", contentType)
-	if s.live && r.Method != http.MethodHead && strings.HasPrefix(contentType, "text/html") {
+	if r.Method != http.MethodHead && strings.HasPrefix(contentType, "text/html") {
 		// A failed first build may leave no other page with a Reload button.
 		s.writeWithButton(w, http.StatusNotFound, page)
 		return

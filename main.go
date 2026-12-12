@@ -105,13 +105,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "serve":
 		addr := fs.String("addr", "127.0.0.1:8080", "listen address")
-		live := fs.Bool("live", true, "add a Reload button to every page")
 		drafts := fs.Bool("drafts", false, "include draft notes")
 		dir, ok := dirArg()
 		if !ok {
 			return 2
 		}
-		return serveSite(ctx, serveOptions{dir: dir, addr: *addr, live: *live, drafts: *drafts, verbose: *verbose}, stderr)
+		return serveSite(ctx, serveOptions{dir: dir, addr: *addr, drafts: *drafts, verbose: *verbose}, stderr)
 	case "deploy":
 		dryRun := fs.Bool("n", false, "report planned changes without applying them")
 		force := fs.Bool("f", false, "upload all resources again, including image variants")
@@ -211,7 +210,6 @@ func printBuiltin(name string, stdout, stderr io.Writer) int {
 type serveOptions struct {
 	dir     string
 	addr    string
-	live    bool
 	drafts  bool
 	verbose bool
 }
@@ -232,13 +230,9 @@ func serveSite(ctx context.Context, o serveOptions, stderr io.Writer) int {
 		}
 		return build.Run(ctx, build.Options{Dir: o.dir, Drafts: o.drafts, Verbose: o.verbose, Output: out})
 	}
-	srv := serve.New(ctx, rebuild, o.live)
+	srv := serve.New(ctx, rebuild)
 	if srv.Failed() {
-		if o.live {
-			fmt.Fprintln(stderr, "The build failed. Serving what was built; fix the errors and press Reload in the browser.")
-		} else {
-			fmt.Fprintln(stderr, "The build failed. Serving what was built; fix the errors and start vaultsite serve again.")
-		}
+		fmt.Fprintln(stderr, "The build failed. Serving what was built; fix the errors and press Reload in the browser.")
 	}
 	fmt.Fprintf(stderr, "Serving %s at http://%s/\n", o.dir, ln.Addr())
 

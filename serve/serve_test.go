@@ -75,7 +75,7 @@ func get(t *testing.T, h http.Handler, method, target string, header ...string) 
 }
 
 func TestRequests(t *testing.T) {
-	s := New(context.Background(), static(result(t, "v1", false)), false)
+	s := New(context.Background(), static(result(t, "v1", false)))
 	if s.Failed() {
 		t.Error("Failed() = true after a good build")
 	}
@@ -115,7 +115,8 @@ func TestRequests(t *testing.T) {
 			t.Errorf("GET %s: status %d, want %d", tt.target, rec.Code, tt.status)
 			continue
 		}
-		if tt.status == 200 && rec.Body.String() != tt.body {
+		// HTML pages end with the Reload button.
+		if got := strings.TrimSuffix(rec.Body.String(), s.button()); tt.status == 200 && got != tt.body {
 			t.Errorf("GET %s: body %q, want %q", tt.target, rec.Body, tt.body)
 		}
 		if got := rec.Header().Get("Cache-Control"); got != "no-cache, no-store, must-revalidate" {
@@ -136,8 +137,8 @@ func TestRequests(t *testing.T) {
 	}
 }
 
-func TestLiveButton(t *testing.T) {
-	s := New(context.Background(), static(result(t, "v1", false)), true)
+func TestReloadButton(t *testing.T) {
+	s := New(context.Background(), static(result(t, "v1", false)))
 	rec := get(t, s, "GET", "/articles/Hello%20World/")
 	body := rec.Body.String()
 	if !strings.HasPrefix(body, "<p>hello v1</p>") || !strings.Contains(body, `id="vaultsite-reload"`) || !strings.Contains(body, s.reloadPath+"?return=") {
@@ -162,11 +163,6 @@ func TestLiveButton(t *testing.T) {
 	}
 	if rec := get(t, s, "GET", "/%3Cscript%3E/"); strings.Contains(rec.Body.String(), "<script>/") {
 		t.Errorf("the 404 page echoes the path unescaped:\n%s", rec.Body)
-	}
-
-	off := New(context.Background(), static(result(t, "v1", false)), false)
-	if rec := get(t, off, "GET", "/"); rec.Body.String() != "<p>home v1</p>" {
-		t.Errorf("without -live: %q", rec.Body)
 	}
 }
 
@@ -195,7 +191,7 @@ func TestFilesAndVariants(t *testing.T) {
 		}}})
 	add(t, m, &resource.Resource{Path: "/_assets/ab/bad-400e2q87.jpg", ContentType: "image/jpeg", Compare: resource.CompareName,
 		Content: resource.Lazy{Generate: func() ([]byte, error) { return nil, errors.New("photo.jpg: decoding: bad data") }}})
-	s := New(context.Background(), static(&build.Result{Resources: m}), true)
+	s := New(context.Background(), static(&build.Result{Resources: m}))
 
 	rec := get(t, s, "GET", "/clip.mp4", "Range", "bytes=2-5")
 	if rec.Code != http.StatusPartialContent || rec.Body.String() != "2345" || rec.Header().Get("Content-Type") != "video/mp4" {
@@ -306,11 +302,11 @@ func TestReturnURL(t *testing.T) {
 }
 
 func TestReloadPage(t *testing.T) {
-	s := New(context.Background(), static(result(t, "v1", false)), true)
+	s := New(context.Background(), static(result(t, "v1", false)))
 	if len(s.reloadPath) != 17 || s.cur.Load().m.ByKey(strings.TrimPrefix(s.reloadPath, "/")) != nil {
 		t.Errorf("reload path = %q", s.reloadPath)
 	}
-	if other := New(context.Background(), static(result(t, "v1", false)), true); other.reloadPath == s.reloadPath {
+	if other := New(context.Background(), static(result(t, "v1", false))); other.reloadPath == s.reloadPath {
 		t.Errorf("two servers share the reload path %q", s.reloadPath)
 	}
 	rec := get(t, s, "GET", s.reloadPath+"?return=%2Farticles%2FHello%2520World%2F%3Fq%3D1%23top")
@@ -331,7 +327,7 @@ func TestReloadPage(t *testing.T) {
 	if rec := get(t, s, "GET", s.reloadPath+`?return=%2F"><script>`); strings.Contains(rec.Body.String(), `"><script>`) {
 		t.Error("the return URL is not escaped")
 	}
-	if other := New(context.Background(), static(result(t, "v1", false)), true); other.reloadPath == s.reloadPath {
+	if other := New(context.Background(), static(result(t, "v1", false))); other.reloadPath == s.reloadPath {
 		t.Error("two servers have the same reload path")
 	}
 }
@@ -374,7 +370,7 @@ func TestReload(t *testing.T) {
 		fmt.Fprint(w, "File notes/a.md -> /a/\nsecond line\n")
 		return next
 	}
-	s := New(context.Background(), rebuild, true)
+	s := New(context.Background(), rebuild)
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 
@@ -461,7 +457,7 @@ func TestCanceledReloadDoesNotReplace(t *testing.T) {
 		defer close(finished)
 		return result(t, "v2", false)
 	}
-	s := New(context.Background(), rebuild, true)
+	s := New(context.Background(), rebuild)
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 
@@ -502,7 +498,7 @@ func TestReloadsAreSerialized(t *testing.T) {
 		}
 		return result(t, "v", false)
 	}
-	s := New(context.Background(), rebuild, true)
+	s := New(context.Background(), rebuild)
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 	var wg sync.WaitGroup
@@ -523,7 +519,7 @@ func TestReloadsAreSerialized(t *testing.T) {
 }
 
 func TestFailedFirstBuild(t *testing.T) {
-	s := New(context.Background(), static(result(t, "partial", true)), true)
+	s := New(context.Background(), static(result(t, "partial", true)))
 	if !s.Failed() {
 		t.Error("Failed() = false after a failed first build")
 	}
@@ -537,20 +533,18 @@ func TestNotFoundPage(t *testing.T) {
 	tests := []struct {
 		name     string
 		notFound string // serve.not_found
-		live     bool
 		method   string
 		wantType string
 		wantBody string // substring of the body; empty means an empty body
 		button   bool
 	}{
-		{"unset", "", false, http.MethodGet, "text/html; charset=utf-8", builtin, false},
-		{"page", "/error.html", false, http.MethodGet, "text/html; charset=utf-8", "<p>custom</p>", false},
-		{"page live", "/error.html", true, http.MethodGet, "text/html; charset=utf-8", "<p>custom</p>", true},
-		{"page head", "/error.html", true, http.MethodHead, "text/html; charset=utf-8", "", false},
-		{"directory URL", "/lost/", false, http.MethodGet, "text/html; charset=utf-8", "<p>lost</p>", false},
-		{"not HTML", "/lost.txt", true, http.MethodGet, "text/plain; charset=utf-8", "lost", false},
-		{"unpublished", "/gone.html", false, http.MethodGet, "text/html; charset=utf-8", builtin, false},
-		{"unusable", "/broken.html", false, http.MethodGet, "text/html; charset=utf-8", "could not be served: broken.html: decoding", false},
+		{"unset", "", http.MethodGet, "text/html; charset=utf-8", builtin, true},
+		{"page", "/error.html", http.MethodGet, "text/html; charset=utf-8", "<p>custom</p>", true},
+		{"page head", "/error.html", http.MethodHead, "text/html; charset=utf-8", "", false},
+		{"directory URL", "/lost/", http.MethodGet, "text/html; charset=utf-8", "<p>lost</p>", true},
+		{"not HTML", "/lost.txt", http.MethodGet, "text/plain; charset=utf-8", "lost", false},
+		{"unpublished", "/gone.html", http.MethodGet, "text/html; charset=utf-8", builtin, true},
+		{"unusable", "/broken.html", http.MethodGet, "text/html; charset=utf-8", "could not be served: broken.html: decoding", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -561,7 +555,7 @@ func TestNotFoundPage(t *testing.T) {
 			add(t, res.Resources, &resource.Resource{Path: "/broken.html", ContentType: "text/html; charset=utf-8", Compare: resource.CompareName,
 				Content: resource.Lazy{Generate: func() ([]byte, error) { return nil, errors.New("broken.html: decoding") }}})
 			res.Config = &site.Config{Serve: site.Serve{NotFound: tt.notFound}}
-			s := New(context.Background(), static(res), tt.live)
+			s := New(context.Background(), static(res))
 
 			rec := get(t, s, tt.method, "/nope")
 			if rec.Code != http.StatusNotFound {

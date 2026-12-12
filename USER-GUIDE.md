@@ -99,7 +99,7 @@ except what `url` and `builtin` print.
 | Command | Flags | Purpose |
 | ------- | ----- | ------- |
 | `check` | `-strict` | Validate the site. Warnings fail the check only with `-strict`. |
-| `serve` | `-addr`, `-live`, `-drafts` | Preview the site over HTTP. |
+| `serve` | `-addr`, `-drafts` | Preview the site over HTTP. |
 | `deploy` | `-n`, `-f`, `-i` | Synchronize the site to S3. See [deployment](#deploying-to-s3). |
 | `invalidate` | | Invalidate the site's CloudFront cache without building or uploading. |
 | `url` | | Print the public URL of a published note, to share a [secret page](#secret-pages). Takes a content path before `dir`, as in `vaultsite url trips/index.md`. |
@@ -120,7 +120,6 @@ usage errors or help. Image generation or uploads may still fail later.
 | Flag | Default | Effect |
 | ---- | ------- | ------ |
 | `-addr` | `127.0.0.1:8080` | Listen address. |
-| `-live` | `true` | Add the Reload button. Use `-live=false` to disable it. |
 | `-drafts` | `false` | Include draft notes, including in generated listings and feeds. |
 
 ```sh
@@ -128,8 +127,8 @@ vaultsite serve -drafts -addr 127.0.0.1:8081 my-site
 ```
 
 The server builds at startup and serves partial output if the build fails.
-With live preview enabled, even missing pages offer Reload. Failed reloads
-keep the previous build. Reloads run one at a time; leaving the progress page
+Every HTML page, including the page for a missing URL, has a **Reload**
+button that rebuilds the site. Failed reloads keep the previous build. Reloads run one at a time; leaving the progress page
 cancels unfinished work. The page stays open when finished.
 
 Missing URLs return status 404. For a custom error page, set `serve.not_found`
@@ -142,9 +141,8 @@ exits.
 
 Preview responses disable browser caching, except for content-addressed
 assets under `/_assets/`, whose URLs change with their content. Responses
-without live HTML injection support HEAD and byte ranges. With `-live=false`,
-restart the server to rebuild. Canonical URLs use `base_url`; ordinary links
-stay on the preview server.
+support HEAD, and all but HTML pages support byte ranges. Canonical URLs use
+`base_url`; ordinary links stay on the preview server.
 
 ## Configuration
 
