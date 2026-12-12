@@ -275,10 +275,8 @@ errors, even in a draft:
 - `vaultsite` in any other letter case, such as `Vaultsite`.
 - An unknown option under `vaultsite`, such as `drafts` or `Draft`.
 
-In a published note, so are the names of options outside `vaultsite`, such as
-`draft`, and the properties that earlier versions read: `vaultsite-draft` and
-the like, `vaultsite-permalink`, and `cssclasses`. Move the file to change a
-note's URL, and write a [list of images](#galleries) for a gallery.
+In a published note, so is an option set outside `vaultsite`, such as a
+top-level `draft`.
 
 ### Drafts and exclusions
 
@@ -487,10 +485,9 @@ note's directory, as in GitHub and other Markdown tools. From
 Prefer `/` for links into other directories and into
 [mounts](#mounts): such a link keeps working when the note containing it
 moves. A relative link breaks then, but suits notes that move together,
-such as the chapters of a trip. Lookup is exact, with no case folding,
-filename search, or extension guessing. A relative path may use `./` and
-`../`, but not leave `content/`. Wikilinks are unsupported. Missing note
-links warn and remain unchanged.
+such as the chapters of a trip. Paths must match exactly, including case
+and extension. A relative path may use `./` and `../`, but not leave
+`content/`. Missing note links warn and remain unchanged.
 
 A link with empty text takes the target note's title, so the text follows
 the title when it changes: `[](/articles/azt.md)` renders as
@@ -577,7 +574,7 @@ The same `![alt](target)` syntax handles other content files:
 | `.mp4`, `.webm`, `.mov` | Video player with controls and metadata preload. |
 | `.mp3`, `.m4a`, `.ogg`, `.flac`, `.wav` | Audio player with controls. |
 | `.pdf` | Link with class `embed-pdf`; alt text or filename supplies the label. |
-| `.md` | Ordinary note link with a warning; note transclusion is unsupported. |
+| `.md` | Ordinary note link with a warning. |
 | Other files | Published file link with a warning. |
 
 Audio and video use alt text as fallback content. Other media keep readable

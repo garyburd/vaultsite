@@ -249,29 +249,13 @@ const optionsKey = "vaultsite"
 
 var options = []string{"draft", "unlisted", "template", "download-all", "secret"}
 
-// removed maps properties that earlier versions read to how to replace
-// them. They are errors, so that a note that sets one does not silently
-// move or change.
-var removed = map[string]string{
-	"vaultsite-permalink": "a note's URL comes from its path: move the file instead",
-	"cssclasses":          "write a list of images for a gallery",
-}
-
-// checkOptions rejects unknown options, options outside the vaultsite
-// property, and removed properties.
+// checkOptions rejects unknown options and options set outside the
+// vaultsite property, where they would be ignored.
 func checkOptions(p *properties, ps *problems) {
 	checkNames(p, ps)
 	for _, name := range options {
-		// Earlier versions read the prefixed names.
-		for _, k := range []string{name, "vaultsite-" + name} {
-			if _, ok := p.meta[k]; ok {
-				ps.errorf(p.line(k), "%s is not supported: set %s under %s", k, name, optionsKey)
-			}
-		}
-	}
-	for _, k := range slices.Sorted(maps.Keys(removed)) {
-		if _, ok := p.meta[k]; ok {
-			ps.errorf(p.line(k), "%s is not supported: %s", k, removed[k])
+		if _, ok := p.meta[name]; ok {
+			ps.errorf(p.line(name), "%s is not supported: set %s under %s", name, name, optionsKey)
 		}
 	}
 }

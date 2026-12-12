@@ -244,7 +244,6 @@ func TestLinks(t *testing.T) {
 		{"same note", "[s](#My%20Heading)\n", "<p><a href=\"#My%20Heading\">s</a></p>\n"},
 		{"reference", "[r][ref]\n\n[ref]: articles/Other.md\n", "<p><a href=\"/articles/Other/\">r</a></p>\n"},
 		{"around an image", "[![alt](one.jpg)](Other.md)\n", "<p><a href=\"/Other/\"><img src=\"/_assets/ab/abcd.jpg\" srcset=\"" + srcset + "\" width=\"4000\" height=\"3000\" alt=\"alt\" sizes=\"auto, 100vw\" loading=\"lazy\" style=\"--aspect-ratio: 1.3333\"></a></p>\n"},
-		{"wikilinks are not parsed", "[[Other]]\n", "<p>[[Other]]</p>\n"},
 		{"empty text takes the title", "See [](Other.md).\n", "<p>See <a href=\"/Other/\">Other &amp; &lt;Co&gt;</a>.</p>\n"},
 		{"empty text with a fragment", "[](Other.md#route)\n", "<p><a href=\"/Other/#route\">Other &amp; &lt;Co&gt;</a></p>\n"},
 		{"empty text without a title", "[](Unknown.md)\n", "<p><a href=\"/Unknown/\"></a></p>\n"},
@@ -378,16 +377,6 @@ func TestGalleries(t *testing.T) {
 
 	runHTML(t, Options{}, []htmlTest{
 		{"figures off", "- ![A](one.jpg)\n", "<ul>\n<li>" + imgFull + "</li>\n</ul>\n"},
-	})
-}
-
-// Obsidian's comments, highlights, block IDs, and callouts are ordinary text.
-func TestObsidianSyntaxIsText(t *testing.T) {
-	runHTML(t, defaults, []htmlTest{
-		{"comment", "a %%b%% c\n", "<p>a %%b%% c</p>\n"},
-		{"highlight", "a ==b== c\n", "<p>a ==b== c</p>\n"},
-		{"block id", "text ^id\n", "<p>text ^id</p>\n"},
-		{"callout", "> [!note] T\n> Body.\n", "<blockquote>\n<p>[!note] T\nBody.</p>\n</blockquote>\n"},
 	})
 }
 

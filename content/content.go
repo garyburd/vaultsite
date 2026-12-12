@@ -116,8 +116,8 @@ func (x *Index) Files() iter.Seq[*File] {
 	}
 }
 
-// Lookup matches a content path exactly, without case folding, basename
-// search, or extension guessing. A path into a mount is checked on disk.
+// Lookup finds the file at a content path, which must match exactly. A path
+// into a mount is checked on disk.
 func (x *Index) Lookup(contentPath string) (*File, Status) {
 	if f, ok := x.files[contentPath]; ok {
 		return f, Found

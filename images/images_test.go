@@ -511,7 +511,7 @@ func TestCache(t *testing.T) {
 		t.Errorf("rewritten image = %+v", im)
 	}
 
-	// Keep unused b.jpg while it exists in the vault; prune it after removal.
+	// Keep unused b.jpg while it exists in content; prune it after removal.
 	save := func(present bool) string {
 		t.Helper()
 		if err := f.s.SaveCache(func(p string) bool { return present }); err != nil {
@@ -527,7 +527,7 @@ func TestCache(t *testing.T) {
 		t.Errorf("cache after an unused image stayed present:\n%s", got)
 	}
 	if got := save(false); strings.Contains(got, `"b.jpg"`) || !strings.Contains(got, `"a.jpg"`) {
-		t.Errorf("cache after an unused image left the vault:\n%s", got)
+		t.Errorf("cache after an unused image was removed:\n%s", got)
 	}
 
 	// Malformed or outdated caches and invalid entries are cache misses.

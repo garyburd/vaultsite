@@ -256,7 +256,7 @@ func TestPageQueries(t *testing.T) {
 		{`{{range pages.TagTree pages.All}}{{.Tag}}={{len .Pages}}[{{range .Children}}{{.Tag}}={{len .Pages}} {{end}}] {{end}}`, "photos=2[photos/alaska=1 photos/yukon=1 ] walking=2[] "},
 		{`{{range pages.TagGroups pages.All}}{{len .Children}}{{end}}`, "0000"},
 
-		// Tag names use the first spelling per level in vault-path order:
+		// Tag names use the first spelling per level in content-path order:
 		// "Photos" comes from Photos/Alaska; photos/yukon occurs only lowercase.
 		{`{{pages.TagName "walking"}} {{pages.TagName "photos/alaska"}} {{pages.TagName "PHOTOS"}} {{pages.TagName "photos/yukon"}} {{pages.TagName "Nope/X"}}`, "Walking Photos/Alaska Photos photos/yukon nope/x"},
 		{`{{pages.TagName "meta"}}`, "meta"},

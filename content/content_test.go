@@ -208,7 +208,7 @@ date: 2024-01-15
 updated: "2024-02-01T10:00:00-08:00"
 order: 3
 publish: false
-permalink: /mine/
+series: azt
 ---
 Body
 `,
@@ -241,8 +241,7 @@ Body
 	if got := n.Updated.Format(time.RFC3339); got != "2024-02-01T10:00:00-08:00" {
 		t.Errorf("Updated = %s; the written offset must be kept", got)
 	}
-	// An unprefixed permalink is the author's own property.
-	if n.Meta["order"] != 3 || n.Meta["publish"] != false || n.Meta["title"] != "A walk" || n.Meta["permalink"] != "/mine/" {
+	if n.Meta["order"] != 3 || n.Meta["publish"] != false || n.Meta["title"] != "A walk" || n.Meta["series"] != "azt" {
 		t.Errorf("Meta = %v", n.Meta)
 	}
 	if n.BodyLine != 15 {
@@ -309,7 +308,7 @@ func TestPropertyProblems(t *testing.T) {
 			"content/n.md:7: unknown property vaultsite.vaultsite",
 			"content/n.md:8: unknown property vaultsite.title",
 		}, false},
-		{"draft options", "---\nVaultsite: x\nvaultsite:\n  draft: true\n  unlist: true\ndraft: 1\nsecret: x\ncssclasses: x\n---\n", []string{
+		{"draft options", "---\nVaultsite: x\nvaultsite:\n  draft: true\n  unlist: true\ndraft: 1\nsecret: x\n---\n", []string{
 			"content/n.md:2: unknown property Vaultsite: write vaultsite",
 			"content/n.md:5: unknown property vaultsite.unlist",
 		}, true},
@@ -324,11 +323,6 @@ func TestPropertyProblems(t *testing.T) {
 			"content/n.md:6: template is not supported: set template under vaultsite",
 			"content/n.md:7: download-all is not supported: set download-all under vaultsite",
 			"content/n.md:8: secret is not supported: set secret under vaultsite",
-		}, false},
-		{"removed", "---\ntitle: T\nvaultsite-draft: true\nvaultsite-permalink: /a/\ncssclasses: [image-grid]\n---\n", []string{
-			"content/n.md:3: vaultsite-draft is not supported: set draft under vaultsite",
-			"content/n.md:5: cssclasses is not supported: write a list of images for a gallery",
-			"content/n.md:4: vaultsite-permalink is not supported: a note's URL comes from its path: move the file instead",
 		}, false},
 		{"tags type", "---\ntitle: T\ntags: 7\n---\n", []string{"content/n.md:3: tags must be a list of strings"}, false},
 		{"tags element", "---\ntitle: T\ntags:\n  - a\n  - 7\n---\n", []string{"content/n.md:5: tags must be a list of strings"}, false},

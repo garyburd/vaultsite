@@ -183,7 +183,7 @@ func TestSecretProblems(t *testing.T) {
 		}},
 		{"draft index without key", map[string]string{"trips/index.md": draft + "  secret: x\n---\n"}, Options{},
 			[]string{"content/trips/index.md:4: vaultsite.secret needs secret_key in site.yaml"}},
-		{"excluded index", map[string]string{"trips/index.md": "---\nvaultsite: {secrets: x}\ncssclasses: x\n---\n"}, Options{SecretKey: testKey, Exclude: []string{"**/index.md"}},
+		{"excluded index", map[string]string{"trips/index.md": "---\nvaultsite: {secrets: x}\n---\n"}, Options{SecretKey: testKey, Exclude: []string{"**/index.md"}},
 			[]string{"content/trips/index.md:2: unknown property vaultsite.secrets"}},
 		{"malformed excluded index", map[string]string{"trips/index.md": "---\nvaultsite: {secret: [x\n---\n"}, Options{SecretKey: testKey, Exclude: []string{"**/index.md"}},
 			[]string{"content/trips/index.md:3: did not find expected ',' or ']'"}},

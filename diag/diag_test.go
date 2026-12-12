@@ -13,8 +13,8 @@ func TestDiagnosticString(t *testing.T) {
 	}{
 		{Diagnostic{Error, Pos{"site.yaml", 3}, "unknown key \"x\""}, `site.yaml:3: unknown key "x"`},
 		{Diagnostic{Error, Pos{"templates/_build.tmpl", 0}, "bad call"}, "templates/_build.tmpl: bad call"},
-		{Diagnostic{Error, Pos{}, "no vault"}, "no vault"},
-		{Diagnostic{Warning, Pos{"notes/a.md", 7}, "unresolved link"}, "notes/a.md:7: warning: unresolved link"},
+		{Diagnostic{Error, Pos{}, "no site found"}, "no site found"},
+		{Diagnostic{Warning, Pos{"content/a.md", 7}, "unresolved link"}, "content/a.md:7: warning: unresolved link"},
 		{Diagnostic{Warning, Pos{}, "odd"}, "warning: odd"},
 	}
 	for _, tt := range tests {
